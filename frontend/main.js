@@ -23,6 +23,22 @@ function setStatus(el, message, type = "") {
   if (type) el.classList.add(type);
 }
 
+// Show backend connection status on load
+async function checkBackend() {
+  const el = document.getElementById("upload-status");
+  try {
+    const res = await fetch(`${API_BASE}/health`);
+    if (res.ok) {
+      setStatus(el, "Backend connected. You can upload a PDF.", "success");
+    } else {
+      setStatus(el, "Backend returned an error. Check that the server is running on port 8001.", "error");
+    }
+  } catch (_) {
+    setStatus(el, "Cannot reach the backend. Start it with: cd backend && python -m uvicorn app:app --host 127.0.0.1 --port 8001", "error");
+  }
+}
+checkBackend();
+
 // --------- Upload Manual ---------
 uploadForm.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -53,12 +69,17 @@ uploadForm.addEventListener("submit", async (e) => {
       body: formData,
     });
 
+    const responseText = await res.text();
     if (!res.ok) {
-      const errorText = await res.text();
-      throw new Error(`Upload failed: ${res.status} - ${errorText}`);
+      let detail = responseText;
+      try {
+        const errJson = JSON.parse(responseText);
+        if (errJson.detail) detail = typeof errJson.detail === "string" ? errJson.detail : JSON.stringify(errJson.detail);
+      } catch (_) {}
+      throw new Error(detail);
     }
 
-    const data = await res.json();
+    const data = JSON.parse(responseText);
 
     currentManualId = data.manual_id;
     currentManualIdEl.textContent = currentManualId;

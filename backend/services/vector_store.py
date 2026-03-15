@@ -2,6 +2,15 @@
 
 from typing import List, Dict, Tuple
 from pathlib import Path
+import os
+
+# Set ChromaDB env defaults before first import (avoids Pydantic validation errors)
+for key in (
+    "CLICKHOUSE_HOST", "CLICKHOUSE_PORT",
+    "CHROMA_CLICKHOUSE_HOST", "CHROMA_CLICKHOUSE_PORT",
+    "CHROMA_SERVER_HOST", "CHROMA_SERVER_HTTP_PORT", "CHROMA_SERVER_GRPC_PORT",
+):
+    os.environ.setdefault(key, "")
 
 import chromadb
 from chromadb.config import Settings
@@ -13,7 +22,15 @@ CHROMA_DIR.mkdir(parents=True, exist_ok=True)
 def get_chroma_client():
     client = chromadb.PersistentClient(
         path=str(CHROMA_DIR),
-        settings=Settings(allow_reset=False),
+        settings=Settings(
+            chroma_db_impl="duckdb",
+            chroma_api_impl="local",
+            clickhouse_host="",
+            clickhouse_port="",
+            chroma_server_host="",
+            chroma_server_http_port="",
+            chroma_server_grpc_port="",
+        ),
     )
     return client
 
